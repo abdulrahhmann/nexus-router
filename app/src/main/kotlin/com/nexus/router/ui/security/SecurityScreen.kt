@@ -214,9 +214,10 @@ fun SecurityScreen(
         // Firewall & DoS Protection
         item {
             val fwCap = caps[RouterCapability.FIREWALL]
+            val fwEnabled = sec?.firewallEnabled
             NexusSectionHeader(title = "Firewall & DoS Protection", trailing = { CapabilityPill(fwCap) })
             NexusPanel {
-                if (sec?.firewallEnabled == null) {
+                if (fwEnabled == null) {
                     Box(modifier = Modifier.padding(NexusSpacing.lg)) {
                         Text(
                             fwCap?.reason ?: "Firewall settings require superadmin privileges on this F670L firmware.",
@@ -225,7 +226,6 @@ fun SecurityScreen(
                         )
                     }
                 } else {
-                    val fwEnabled = sec.firewallEnabled
                     val fwLevel = sec.firewallLevel ?: FirewallLevel.MEDIUM
                     val dosEnabled = sec.dosProtectionEnabled ?: true
                     val dosThreshold = sec.dosThreshold ?: 100
@@ -290,6 +290,7 @@ fun SecurityScreen(
         item {
             val upnpCap = caps[RouterCapability.UPNP]
             val passCap = caps[RouterCapability.ADMIN_PASSWORD]
+            val upnpEnabled = sec?.upnpEnabled
             NexusSectionHeader(title = "Services & Admin Account")
             NexusPanel {
                 Row(
@@ -302,20 +303,18 @@ fun SecurityScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("UPnP Port Mapping", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                         Text(
-                            text = if (sec?.upnpEnabled == null) {
-                                upnpCap?.reason ?: "Requires superadmin on this firmware"
-                            } else if (sec.upnpEnabled) {
-                                "Enabled (LAN devices may open WAN ports)"
-                            } else {
-                                "Disabled"
+                            text = when (upnpEnabled) {
+                                null -> upnpCap?.reason ?: "Requires superadmin on this firmware"
+                                true -> "Enabled (LAN devices may open WAN ports)"
+                                false -> "Disabled"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textMuted
                         )
                     }
-                    if (sec?.upnpEnabled != null) {
+                    if (upnpEnabled != null) {
                         Switch(
-                            checked = sec.upnpEnabled,
+                            checked = upnpEnabled,
                             enabled = !isBusy,
                             onCheckedChange = { viewModel.setUpnpEnabled(it) }
                         )

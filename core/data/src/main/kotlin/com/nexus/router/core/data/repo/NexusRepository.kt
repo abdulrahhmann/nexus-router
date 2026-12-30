@@ -753,13 +753,14 @@ class NexusRepository(
             )
         }
 
-        if (snap.security?.dmzEnabled == true) {
+        val sec = snap.security
+        if (sec?.dmzEnabled == true) {
             list.add(
                 SecurityAdvisory(
                     id = "dmz_on",
                     severity = AdvisorySeverity.WARNING,
-                    title = "DMZ host exposed (${snap.security.dmzClientIp})",
-                    detail = "All unsolicited inbound WAN traffic is forwarded directly to ${snap.security.dmzClientIp}.",
+                    title = "DMZ host exposed (${sec.dmzClientIp})",
+                    detail = "All unsolicited inbound WAN traffic is forwarded directly to ${sec.dmzClientIp}.",
                     actionHint = "Verify DMZ host necessity"
                 )
             )
