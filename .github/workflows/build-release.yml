@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -35,10 +35,14 @@ jobs:
           fi
 
       - name: Run protocol & unit tests
-        run: ./gradlew :core:router:test testDebugUnitTest --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :core:router:test testDebugUnitTest --stacktrace 2>&1 | tee ci-test.log
 
       - name: Build signed Release APK
-        run: ./gradlew assembleRelease --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --stacktrace 2>&1 | tee ci-release.log
 
       - name: Verify APK signature
         run: |
@@ -65,4 +69,17 @@ jobs:
             gh release create "$TAG" nexus-router-v1.0.0-release.apk \
               --title "NEXUS v1.0.0 — ZTE ZXHN F670L Router Manager" \
               --notes "Signed release APK built and verified by GitHub Actions (all protocol fixture tests passing)."
+          fi
+
+      - name: Report diagnostic log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          LOG_FILE="ci-release.log"
+          if [ ! -f "$LOG_FILE" ]; then LOG_FILE="ci-test.log"; fi
+          if [ -f "$LOG_FILE" ]; then
+            BODY=$(tail -n 120 "$LOG_FILE")
+            gh api -X POST "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" \
+              -f body="### CI Failure Diagnostic\n\`\`\`\n${BODY}\n\`\`\`"
           fi
