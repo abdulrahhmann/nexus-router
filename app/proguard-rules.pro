@@ -8,3 +8,5 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+-dontwarn javax.naming.**
+-dontwarn org.codehaus.mojo.animal_sniffer.**
