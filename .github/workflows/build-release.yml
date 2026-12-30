@@ -37,12 +37,12 @@ jobs:
       - name: Run protocol & unit tests
         run: |
           set -o pipefail
-          ./gradlew :core:router:test testDebugUnitTest --stacktrace 2>&1 | tee ci-test.log
+          ./gradlew :core:router:test testDebugUnitTest --no-daemon 2>&1 | tee ci-test.log
 
       - name: Build signed Release APK
         run: |
           set -o pipefail
-          ./gradlew assembleRelease --stacktrace 2>&1 | tee ci-release.log
+          ./gradlew assembleRelease --no-daemon 2>&1 | tee ci-release.log
 
       - name: Verify APK signature
         run: |
@@ -79,7 +79,7 @@ jobs:
           LOG_FILE="ci-release.log"
           if [ ! -f "$LOG_FILE" ]; then LOG_FILE="ci-test.log"; fi
           if [ -f "$LOG_FILE" ]; then
-            BODY=$(tail -n 120 "$LOG_FILE")
-            gh api -X POST "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" \
-              -f body="### CI Failure Diagnostic\n\`\`\`\n${BODY}\n\`\`\`"
+            BODY=$(grep -nE "^(e: |w: |> Task|FAILURE|What went wrong|.*FAILED|.*Exception)" "$LOG_FILE" | tail -n 120)
+            if [ -z "$BODY" ]; then BODY=$(tail -n 100 "$LOG_FILE"); fi
+            printf "### CI Failure Diagnostic\n\`\`\`\n%s\n\`\`\`\n" "$BODY" | gh api -X POST "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -F body=@-
           fi
