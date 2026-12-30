@@ -967,7 +967,7 @@ class ZteF670LClient(
             val apInst = row["_InstID"].orEmpty().substringBeforeLast(".")
             val rawPass = row["KeyPassphrase"].orEmpty()
             if (rawPass.isNotBlank()) {
-                val decrypted = if (ssidXml.encodedFields.contains("KeyPassphrase") || rawPass.endsWith("=")) {
+                val decrypted = if (ssidXml?.encodedFields?.contains("KeyPassphrase") == true || rawPass.endsWith("=")) {
                     session.decryptRouterSecret(rawPass).ifBlank { rawPass }
                 } else {
                     rawPass
