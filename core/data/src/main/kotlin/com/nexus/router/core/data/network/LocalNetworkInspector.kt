@@ -18,9 +18,9 @@ data class LocalNetworkInfo(
  */
 class LocalNetworkInspector(private val context: Context) {
 
-    fun inspect(): LocalNetworkInfo {
+    fun inspect(): LocalNetworkInfo = runCatching {
         val cm = context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            ?: return LocalNetworkInfo(false, null, null)
+            ?: return@runCatching LocalNetworkInfo(false, null, null)
 
         val activeNetwork = cm.activeNetwork
         val caps = activeNetwork?.let { cm.getNetworkCapabilities(it) }
@@ -38,12 +38,12 @@ class LocalNetworkInspector(private val context: Context) {
             ?.hostAddress
             ?: findFallbackWifiIpv4()
 
-        return LocalNetworkInfo(
+        LocalNetworkInfo(
             isOnWifi = isWifi,
             gatewayIp = gateway,
             localIpv4 = localIp
         )
-    }
+    }.getOrDefault(LocalNetworkInfo(false, null, null))
 
     private fun findFallbackWifiIpv4(): String? = runCatching {
         NetworkInterface.getNetworkInterfaces()?.toList()

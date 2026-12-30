@@ -36,7 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.fragment.app.FragmentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import com.nexus.router.core.data.prefs.AppThemeMode
 import com.nexus.router.core.designsystem.theme.NexusRadius
@@ -45,7 +45,7 @@ import com.nexus.router.core.designsystem.theme.NexusTheme
 import com.nexus.router.ui.NexusViewModel
 import com.nexus.router.ui.navigation.NexusAppShell
 
-class MainActivity : FragmentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private lateinit var viewModel: NexusViewModel
     private var isUnlocked by mutableStateOf(true)
@@ -57,7 +57,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        runCatching { enableEdgeToEdge() }
 
         val container = (application as NexusApplication).container
         viewModel = ViewModelProvider(
@@ -102,55 +102,65 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private fun canAuthenticateBiometrically(): Boolean {
+    private fun allowedAuthenticators(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        } else {
+            BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        }
+
+    private fun canAuthenticateBiometrically(): Boolean = runCatching {
         val manager = BiometricManager.from(this)
-        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
-            BiometricManager.Authenticators.DEVICE_CREDENTIAL
-        return manager.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
-    }
+        manager.canAuthenticate(allowedAuthenticators()) == BiometricManager.BIOMETRIC_SUCCESS
+    }.getOrDefault(false)
 
     private fun promptBiometricUnlock() {
         lockError = null
-        val executor = ContextCompat.getMainExecutor(this)
-        val prompt = BiometricPrompt(
-            this,
-            executor,
-            object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    isUnlocked = true
-                    lockError = null
-                }
+        runCatching {
+            val executor = ContextCompat.getMainExecutor(this)
+            val prompt = BiometricPrompt(
+                this,
+                executor,
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        isUnlocked = true
+                        lockError = null
+                    }
 
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    lockError = errString.toString()
-                }
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        lockError = errString.toString()
+                    }
 
-                override fun onAuthenticationFailed() {
-                    lockError = "Authentication failed. Try again."
+                    override fun onAuthenticationFailed() {
+                        lockError = "Authentication failed. Try again."
+                    }
                 }
-            }
-        )
-
-        val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock NEXUS")
-            .setSubtitle("Verify your identity to access ZTE ZXHN F670L controls")
-            .setAllowedAuthenticators(
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
             )
-            .build()
 
-        prompt.authenticate(promptInfo)
+            val promptInfo = BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Unlock NEXUS")
+                .setSubtitle("Verify your identity to access ZTE ZXHN F670L controls")
+                .setAllowedAuthenticators(allowedAuthenticators())
+                .build()
+
+            prompt.authenticate(promptInfo)
+        }.onFailure { err ->
+            lockError = err.message ?: "Biometric authentication unavailable on this device."
+        }
     }
 
     private fun requestNotificationsIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val granted = ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!granted) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
         }
     }

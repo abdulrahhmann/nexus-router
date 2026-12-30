@@ -16,9 +16,9 @@ import com.nexus.router.R
 
 class NexusNotificationManager(private val context: Context) {
 
-    fun ensureChannels() {
+    fun ensureChannels() = runCatching {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-            ?: return
+            ?: return@runCatching
 
         val channels = listOf(
             NotificationChannel(
@@ -113,7 +113,7 @@ class NexusNotificationManager(private val context: Context) {
         )
 
         val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_launcher_nexus)
+            .setSmallIcon(R.drawable.ic_notification_nexus)
             .setContentTitle(title)
             .setContentText(body)
             .setContentIntent(pendingIntent)

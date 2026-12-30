@@ -59,23 +59,27 @@ class RouterMonitorWorker(
         private const val WORK_NAME = "nexus_router_periodic_monitor"
 
         fun schedule(context: Context, intervalMinutes: Int) {
-            val safeMinutes = intervalMinutes.coerceIn(15, 240).toLong()
-            val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.UNMETERED)
-                .setRequiresBatteryNotLow(true)
-                .build()
-            val request = PeriodicWorkRequestBuilder<RouterMonitorWorker>(safeMinutes, TimeUnit.MINUTES)
-                .setConstraints(constraints)
-                .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                WORK_NAME,
-                ExistingPeriodicWorkPolicy.UPDATE,
-                request
-            )
+            runCatching {
+                val safeMinutes = intervalMinutes.coerceIn(15, 240).toLong()
+                val constraints = Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.UNMETERED)
+                    .setRequiresBatteryNotLow(true)
+                    .build()
+                val request = PeriodicWorkRequestBuilder<RouterMonitorWorker>(safeMinutes, TimeUnit.MINUTES)
+                    .setConstraints(constraints)
+                    .build()
+                WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                    WORK_NAME,
+                    ExistingPeriodicWorkPolicy.UPDATE,
+                    request
+                )
+            }
         }
 
         fun cancel(context: Context) {
-            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+            runCatching {
+                WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+            }
         }
     }
 }
