@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#0B0D10"
+        android:pathData="M0,0h108v108h-108z" />
+    <!-- Architectural precision hex frame -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#27313D"
+        android:strokeWidth="2.2"
+        android:pathData="M54,16 L86,35 L86,73 L54,92 L22,73 L22,35 Z" />
+    <!-- Phosphor Cyan N-node network topology mark -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00D4FF"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M35,72 L35,36 L73,72 L73,36" />
+    <path
+        android:fillColor="#00E5A0"
+        android:pathData="M35,36m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path
+        android:fillColor="#00D4FF"
+        android:pathData="M73,72m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path
+        android:fillColor="#E6EEF8"
+        android:pathData="M35,72m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0" />
+    <path
+        android:fillColor="#E6EEF8"
+        android:pathData="M73,36m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0" />
+</vector>
